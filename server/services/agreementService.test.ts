@@ -830,6 +830,48 @@ describe('agreementService', () => {
             ).not.toThrow();
         });
 
+        it.each(['SIGNING', 'COMPLETED'])(
+            'allows a no-op resend of semantically identical JSON-string data when %s',
+            (agreementStatus) => {
+                const existing = agreementRow(1, {
+                    agreementStatus,
+                    data: '{"price":10,"currency":"USD"}',
+                });
+
+                expect(() =>
+                    assertAgreementRecordMutable(existing, { data: '{ "currency": "USD", "price": 10 }' }),
+                ).not.toThrow();
+            },
+        );
+
+        it.each(['SIGNING', 'COMPLETED'])(
+            'allows matching stored object data against equivalent JSON-string data when %s',
+            (agreementStatus) => {
+                const existing = agreementRow(1, {
+                    agreementStatus,
+                    data: { price: 10, currency: 'USD' },
+                });
+
+                expect(() =>
+                    assertAgreementRecordMutable(existing, { data: '{"currency":"USD","price":10}' }),
+                ).not.toThrow();
+            },
+        );
+
+        it.each(['SIGNING', 'COMPLETED'])(
+            'still rejects changed JSON-string data when %s',
+            (agreementStatus) => {
+                const existing = agreementRow(1, {
+                    agreementStatus,
+                    data: '{"price":10,"currency":"USD"}',
+                });
+
+                expect(() =>
+                    assertAgreementRecordMutable(existing, { data: '{"currency":"USD","price":20}' }),
+                ).toThrow(AgreementRecordImmutableError);
+            },
+        );
+
         it('allows serializer metadata and equivalent template encodings on a frozen row', () => {
             const uri = 'https://example.org/a%2Fb.cta';
             const prefix = 'resource:org.accordproject.protocol@1.0.0.Template#';

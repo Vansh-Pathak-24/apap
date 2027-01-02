@@ -135,6 +135,17 @@ function deepEqual(a: unknown, b: unknown): boolean {
  * resending the current value (e.g. the same `data` with different key
  * order) is a no-op, not a violation.
  */
+function normalizeJsonValueForComparison(value: unknown): unknown {
+    if (typeof value !== 'string') {
+        return value;
+    }
+    try {
+        return JSON.parse(value);
+    } catch {
+        return value;
+    }
+}
+
 export function assertAgreementRecordMutable(existing: AgreementRow, updates: Record<string, unknown>): void {
     const status = existing.agreementStatus;
 
@@ -157,7 +168,9 @@ export function assertAgreementRecordMutable(existing: AgreementRow, updates: Re
             // these are virtual properties, not columns. Revisit this explicit list
             // if the model or serializer options change; do not skip arbitrary '$' keys.
             if (key === '$class' || key === '$identifier') continue;
-            if (deepEqual((existing as Record<string, unknown>)[key], updates[key])) continue;
+            if (key === 'data'
+                ? deepEqual(normalizeJsonValueForComparison(existing.data), normalizeJsonValueForComparison(updates.data))
+                : deepEqual((existing as Record<string, unknown>)[key], updates[key])) continue;
             // POST stores encodeURIComponent identifiers; PUT serializes them with
             // Concerto's encodeURI spelling. Compare the referenced URI, not its wrapper.
             if (key === 'template' && typeof existing.template === 'string' &&
@@ -172,7 +185,7 @@ export function assertAgreementRecordMutable(existing: AgreementRow, updates: Re
     if (
         status === DATA_FROZEN_STATUS &&
         Object.prototype.hasOwnProperty.call(updates, 'data') &&
-        !deepEqual(existing.data, updates.data)
+        !deepEqual(normalizeJsonValueForComparison(existing.data), normalizeJsonValueForComparison(updates.data))
     ) {
         throw new AgreementRecordImmutableError(existing.id, status, 'data');
     }
