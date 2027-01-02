@@ -171,6 +171,16 @@ describe('templateNeedsSharedModel', () => {
                 templateModel: { model: null, sharedModel: 'sm-1' },
             }),
         ).toBe(true);
+        expect(
+            templateNeedsSharedModel({
+                templateModel: { model: '', sharedModel: 'sm-1' },
+            }),
+        ).toBe(true);
+        expect(
+            templateNeedsSharedModel({
+                templateModel: { model: '   \t\n', sharedModel: 'sm-1' },
+            }),
+        ).toBe(true);
     });
 
     it('returns false when inline model is present or sharedModel/templateModel is absent or invalid', () => {

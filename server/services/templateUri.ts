@@ -121,7 +121,8 @@ export function templateNeedsSharedModel(template: unknown): boolean {
     if (!templateModel || typeof templateModel !== 'object') return false;
     const model = (templateModel as Record<string, unknown>).model;
     const sharedModel = (templateModel as Record<string, unknown>).sharedModel;
-    return model == null && typeof sharedModel === 'string' && sharedModel.trim().length > 0;
+    const modelMissing = model == null || (typeof model === 'string' && model.trim().length === 0);
+    return modelMissing && typeof sharedModel === 'string' && sharedModel.trim().length > 0;
 }
 
 /**
